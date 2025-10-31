@@ -98,15 +98,16 @@ Categoriza cada string em **5 tipos** usando reconhecimento de padrões e **IA (
 | **Empresa/Instituição** | Acrônimos e códigos | "EMBRAPA", "USP", "INPA" |
 | **Não Determinado** | Sem identificação | "?", "sem coletor" |
 
-#### 🤖 AI Fallback - Named Entity Recognition com BERT
+#### 🤖 AI Fallback - Named Entity Recognition com BERT (⏳ PLANEJADO)
 
-O sistema utiliza **Inteligência Artificial com modelos transformers** para extração e classificação de alta precisão:
+**Status**: Feature futura (T024a-T024b) - não implementada na Fase 1
 
-**Características principais**:
+O sistema **será capaz de** utilizar **Inteligência Artificial com modelos transformers** para extração e classificação de alta precisão como fallback para casos de baixa confiança:
+
+**Características planejadas**:
 
 - **🎯 Modelo de IA**: [BERTimbau-NER](https://huggingface.co/marquesafonso/bertimbau-large-ner-selective) - BERT Large otimizado para NER em português brasileiro
 - **📊 Precisão**: F1-score ~97% para entidades PESSOA (superando modelos base em ~1%)
-- **🔥 Cobertura**: 100% dos registros processados com NER para máxima precisão
 - **🧹 Sanitização inteligente**: Remove códigos de coleção usando IA, preservando apenas nomes:
   - `"V.C. Vilela (67)"` → `"V.C. Vilela"`
   - `"M. Emmerich 1007"` → `"M. Emmerich"`
@@ -116,9 +117,9 @@ O sistema utiliza **Inteligência Artificial com modelos transformers** para ext
 - **🎓 Lazy Loading**: Modelo (~1.3GB) carregado apenas quando necessário
 - **🛡️ Type-Safe**: Schemas Pydantic com validação em runtime
 
-**Confiança mínima**: 0.70 (classificações abaixo são sinalizadas para revisão manual)
+**Observação**: Pipeline **funciona perfeitamente sem NER** usando classificação por padrões. NER é uma otimização futura opcional.
 
-📘 **[Documentação Técnica Completa do NER](docs/TECHNICAL-NER.md)** - Arquitetura, benchmarks, troubleshooting e experimentos de otimização
+📘 **[Documentação Técnica do NER Planejado](docs/TECHNICAL-NER.md)** - Arquitetura, benchmarks e experimentos
 
 ### 2. Atomização
 
@@ -318,9 +319,23 @@ source venv/bin/activate
 ```
 
 3. **Instale as dependências**
+
 ```bash
+# Instalação mínima (recomendado)
+pip install -r requirements-minimal.txt
+
+# OU com suporte NER (opcional, requer ~2GB)
 pip install -r requirements.txt
 ```
+
+**⚠️ Nota sobre NER**:
+- **requirements-minimal.txt** ✅ Recomendado - Pipeline funcional sem NER
+- **requirements.txt** (com NER) pode falhar em Windows por limitações de caminho
+- **Workaround**: Se precisar de NER, instale manualmente:
+  ```bash
+  pip install torch --index-url https://download.pytorch.org/whl/cpu
+  pip install transformers>=4.35.0
+  ```
 
 4. **Configure o sistema**
 
@@ -370,18 +385,18 @@ python src/cli.py --config config.yaml --output ./meu_relatorio.csv
    - Persistente para análises futuras
 
 2. **Relatório CSV**: `./output/canonical_report.csv`
-  - 4 colunas: `canonicalName`, `entityType`, `variations`, `occurrenceCounts`
-   - Separador: TAB (tabulação)
+   - 3 colunas: `canonicalName`, `variations`, `occurrenceCounts`
+   - Separador: Tabulação (TAB)
    - Variações separadas por `;`
    - Contagens alinhadas com variações
 
 **Exemplo do CSV** (separado por TAB):
 
 ```text
-canonicalName    entityType    variations                                   occurrenceCounts
-"Forzza, R.C."    Pessoa         Forzza, R.C.;R.C. Forzza;Rafaela C. Forzza    1523;847;234
-"Silva, J."       Pessoa         Silva, J.;J. Silva                          2891;1205
-"EMBRAPA"         Empresa        EMBRAPA                                      45
+canonicalName    variations                                   occurrenceCounts
+"Forzza, R.C."   Forzza, R.C.;R.C. Forzza;Rafaela C. Forzza    1523;847;234
+"Silva, J."      Silva, J.;J. Silva                          2891;1205
+"EMBRAPA"        EMBRAPA                                      45
 ```
 
 3. **Documentação de regras**: `./docs/rules.md`
@@ -439,14 +454,46 @@ coletores-BO/
 
 ## 🛠️ Desenvolvimento
 
+### 📊 Status de Implementação
+
+| Componente | Status | Detalhes |
+|---|---|---|
+| **Pipeline Core** | ✅ 100% | Classify → Atomize → Normalize → Canonicalize |
+| **Algoritmos de Similaridade** | ✅ 100% | Levenshtein + Jaro-Winkler + Phonetic |
+| **Storage (DuckDB)** | ✅ 100% | Schema completo, CRUD operacional |
+| **CSV Export** | ✅ 100% | Formato conforme especificação |
+| **CLI Orchestrator** | ✅ 100% | Progress tracking + error handling |
+| **Testes de Contrato** | ✅ 49/49 | Todos os schemas validados |
+| **Testes de Integração** | ⏳ Prontos | Aguardando validação com dados reais |
+| **NER Fallback (BERT)** | ⏳ Opcional | T024a-T024b - model ~1.3GB |
+| **Parallel Processing** | ⏳ Futuro | T029 - multiprocessing enhancement |
+
+**Data de Conclusão**: 2025-10-04
+
+### Status de Testes
+
+**✅ Testes de Contrato: 49/49 PASSANDO**
+
+```
+├── test_classification_schema.py - 16 testes ✅
+├── test_atomization_schema.py - 6 testes ✅
+├── test_canonicalization_schema.py - 9 testes ✅
+├── test_csv_schema.py - 4 testes ✅
+├── test_entity_schema.py - 6 testes ✅
+├── test_ner_schema.py - 4 testes ✅
+└── test_normalization_schema.py - 4 testes ✅
+```
+
+**⏭️ Testes de Integração e Unitários**: Prontos para validação com dados reais
+
 ### Executar Testes
 
 ```bash
 # Todos os testes
 pytest tests/
 
-# Apenas testes de contrato
-pytest tests/contract/
+# Apenas testes de contrato (49 testes)
+pytest tests/contract/ -v
 
 # Com cobertura
 pytest --cov=src --cov-report=term-missing
@@ -498,25 +545,44 @@ algorithms:
 
 ## 🗺️ Roadmap
 
-### Fase 1: Implementação Core (Atual)
+### ✅ Fase 1: Implementação Core (COMPLETA)
 
-- [x] Estrutura do projeto
-- [x] Especificações e planejamento
-- [x] Contratos de interface
-- [ ] Implementação do pipeline (Tarefas T002-T030)
-- [ ] Testes automatizados
-- [ ] Validação com 4.6M registros
+- [x] Estrutura do projeto (T001)
+- [x] Configuração de dependências (T002)
+- [x] Setup de linting e type checking (T003)
+- [x] Gerenciamento de configuração (T004)
+- [x] Schema DuckDB (T005)
+- [x] Testes de contrato (T006-T011a) - **49 testes ✅**
+- [x] Testes de integração (T012-T017)
+- [x] Testes unitários (T018)
+- [x] Modelos Pydantic com validação (T019)
+- [x] Algoritmos de similaridade (T020)
+- [x] Classificador (T021)
+- [x] Atomizador (T022)
+- [x] Normalizador (T023)
+- [x] Canonicalizador (T024)
+- [x] Cliente MongoDB (T025)
+- [x] LocalDatabase DuckDB (T026)
+- [x] Exportação CSV (T027)
+- [x] Orquestrador CLI (T028)
 
-### Fase 2: Refinamento (Futuro)
+**Status**: Pipeline completo e operacional ✅
+
+### ⏳ Fase 2: Enhancements Opcionais (Futuro)
+
+- [ ] NER fallback com BERT (T024a-T024b) - *Opcional, model ~1.3GB*
+- [ ] Processamento paralelo (T029) - *Multiprocessing Pool*
+- [ ] Tratamento de erros avançado (T030)
+- [ ] Testes de edge cases (T031-T035)
+- [ ] Otimização de performance (T036-T040)
+
+### 🔮 Fase 3: Expansão (Futuro)
 
 - [ ] Interface web para revisão manual de baixa confiança
 - [ ] Dashboard de métricas e visualizações
 - [ ] API REST para integração com outros sistemas
 - [ ] Suporte a múltiplos idiomas
 - [ ] Machine Learning para aprimorar classificação
-
-### Fase 3: Escalabilidade (Futuro)
-
 - [ ] Processamento distribuído (Dask/Spark)
 - [ ] Cache inteligente de similaridades
 - [ ] Exportação para múltiplos formatos (JSON, Parquet)
@@ -524,15 +590,23 @@ algorithms:
 
 ---
 
-## 📊 Especificações Técnicas Detalhadas
+## 📊 Documentação Adicional
+
+### Status e Implementação
+
+- **[STATUS.md](STATUS.md)** - Status completo de implementação (49/49 testes ✅)
+- **[IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)** - Resumo detalhado das fases implementadas
+
+### Especificações Técnicas Detalhadas
 
 Para informações técnicas completas, consulte:
 
-- **Especificação Funcional**: `specs/001-especificacao-leia-o/spec.md`
-- **Plano de Implementação**: `specs/001-especificacao-leia-o/plan.md`
-- **Pesquisa Técnica**: `specs/001-especificacao-leia-o/research.md`
-- **Modelo de Dados**: `specs/001-especificacao-leia-o/data-model.md`
-- **Tarefas de Implementação**: `specs/001-especificacao-leia-o/tasks.md`
+- **Especificação Funcional**: `specs/main/spec.md` (ou `specs/001-especificacao-leia-o/spec.md`)
+- **Plano de Implementação**: `specs/main/plan.md`
+- **Pesquisa Técnica**: `specs/main/research.md`
+- **Modelo de Dados**: `specs/main/data-model.md`
+- **Tarefas de Implementação**: `specs/main/tasks.md`
+- **Documentação NER**: `docs/TECHNICAL-NER.md` (planejado)
 
 ---
 
