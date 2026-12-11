@@ -20,6 +20,7 @@ Definidas pelo autor em 2026-12-11. A lista não está fechada.
 1. **MongoDB sai do projeto.**
 2. **DuckDB passa a ser o único banco de dados.**
 3. **Os dados de ocorrências virão pelo mesmo processo do projeto [BiodiversidadeDB](https://github.com/edalcin/BiodiversidadeDB)** (local: `S:\git\BiodiversidadeDB`).
+4. **A ingestão será trazida para este repositório.** O projeto não dependerá do arquivo `.duckdb` gerado pelo BiodiversidadeDB.
 
 ## Como o BiodiversidadeDB obtém as ocorrências
 
@@ -43,7 +44,6 @@ O nome do coletor está em `occurrence.recordedBy`, texto sem harmonização. A 
 
 ## Decisões em aberto
 
-- Reutilizar o arquivo `.duckdb` gerado pelo BiodiversidadeDB ou trazer o processo de ingestão para este repositório.
 - Manter Python ou migrar para Go.
 - Manter ou remover o NER (BERT).
 
