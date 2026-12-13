@@ -46,3 +46,6 @@ config.yaml
 # OS
 .DS_Store
 Thumbs.db
+
+# graphify (grafo local, nao versionado)
+graphify-out/
